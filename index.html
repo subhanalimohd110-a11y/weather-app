@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Weather Forecast App</title>
+    <style>
+         
+         body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    text-align: center;
+    color: white;
+}
+
+.container {
+    margin-top: 40px;
+}
+
+input {
+    padding: 12px;
+    width: 220px;
+    border-radius: 25px;
+    border: none;
+    outline: none;
+}
+
+button {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 25px;
+    background: #ff9800;
+    color: white;
+    cursor: pointer;
+    margin-left: 10px;
+}
+
+#current {
+    margin-top: 20px;
+    font-size: 18px;
+}
+
+.forecast {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 30px;
+}
+
+.card {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+    margin: 10px;
+    padding: 15px;
+    border-radius: 15px;
+    width: 140px;
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: scale(1.05);
+}
+        
+
+        img {
+            width: 60px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🌤 Weather Forecast</h1>
+
+<input type="text" id="city" placeholder="Enter City">
+<button onclick="getWeather()">Search</button>
+    <button onclick="speakWeather('Welcome! Enter a city to get weather updates.')">
+    🎤 Help
+</button> 
+    <div id="current"></div>
+    <div class="forecast" id="forecast"></div>
+</div>
+
+<script>
+function speakWeather(text) {
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = "en-US"; 
+    speech.rate = 1;
+    speech.pitch = 1;
+
+    window.speechSynthesis.speak(speech);
+}
+async function getWeather() {
+
+    let city = document.getElementById("city").value;
+    let APIkey = "5d7ddb05af9a524454de80781928d1d3";
+
+    // Current Weather
+    let currentURL = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${APIkey}&units=metric`;
+
+    // 5 Day Forecast
+    let forecastURL = `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${APIkey}&units=metric`;
+
+    try {
+
+        // Current weather
+        let currentResponse = await fetch(currentURL);
+        let currentData = await currentResponse.json();
+
+        if (currentData.cod != 200) {
+            alert("City not found");
+            return;
+        }
+
+          let icon = `https://openweathermap.org/img/wn/${currentData.weather[0].icon}@2x.png`;
+
+// 🤖 AI-style voice text
+let weatherText = `Hello! Here is the weather update for ${currentData.name}. 
+Currently it is ${currentData.weather[0].description} 
+with a temperature of ${currentData.main.temp} degree Celsius.`;
+
+// Show on screen
+document.getElementById("current").innerHTML =
+    `<h2>${currentData.name}</h2>
+     <img src="${icon}">
+     <p><strong>${currentData.main.temp}°C</strong></p>
+     <p>${currentData.weather[0].description}</p>`;
+
+// 🔊 Speak current weather
+speakWeather(weatherText);
+        // Forecast
+        let forecastResponse = await fetch(forecastURL);
+        let forecastData = await forecastResponse.json();
+
+        let forecastHTML = "";
+let speakText = `Weather forecast for ${currentData.name}. `;
+
+// Show one forecast per day
+for (let i = 0; i < forecastData.list.length; i += 8) {
+
+    let day = forecastData.list[i];
+    let date = new Date(day.dt_txt).toLocaleDateString();
+    let icon = `https://openweathermap.org/img/wn/${day.weather[0].icon}.png`;
+
+    forecastHTML += `
+        <div class="card">
+            <h4>${date}</h4>
+            <img src="${icon}">
+            <p><strong>${day.main.temp}°C</strong></p>
+            <p>${day.weather[0].main}</p>
+        </div>
+    `;
+
+    // Add each day to voice
+    speakText += `${date}, ${day.weather[0].main}, ${day.main.temp} degrees. `;
+}
+
+document.getElementById("forecast").innerHTML = forecastHTML;
+
+// 🔊 Speak forecast
+speakWeather(speakText); 
+
+    } catch (error) {
+        alert("Something went wrong!");
+    }
+}
+
+</script>
+
+</body>
+</html>
